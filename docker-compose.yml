@@ -1,0 +1,74 @@
+services:
+  # The "Traffic Cop" - Handles message routing
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"   # AMQP protocol port
+      - "15672:15672" # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  # The "Data Warehouse"
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # The "Front Gate" - Ingestion API
+  ingress-api:
+    build: ./ingress-api
+    volumes:
+      - ./ingress-api:/app
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    ports: 
+      - "8000:8000"
+    depends_on:
+      - rabbitmq
+    env_file: .env
+
+  # The "Detective" - Processes security events
+  security-worker:
+    build: ./workers
+    command: celery -A tasks worker -Q security_queue --loglevel=info
+    environment:
+      - WORKER_MODE=SECURITY
+    depends_on:
+      - rabbitmq
+      - postgres
+    env_file: .env
+
+  # The "Librarian" - Archives everything
+  audit-worker:
+    build: ./workers
+    command: celery -A tasks worker -Q audit_queue --loglevel=info
+    environment:
+      - WORKER_MODE=AUDIT
+    depends_on:
+      - rabbitmq
+      - postgres
+    env_file: .env
+
+  # The Live Relay Component
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # The WebSocket Gateway
+  sentinel-gateway:
+    build: ./gateway
+    command: uvicorn main:app --host 0.0.0.0 --port 8001
+    volumes:
+      - ./gateway:/app
+    depends_on:
+      - redis
+    ports:
+      - "8001:8001"
+
+volumes:
+  postgres_data:

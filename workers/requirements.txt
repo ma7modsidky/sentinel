@@ -1,0 +1,11 @@
+celery
+# Standard library for RabbitMQ communication with Celery
+kombu
+# To "shout" results to the Dashboard
+redis>=5.0.0
+# PostgreSQL driver (binary version is easier to install in Docker)
+psycopg2-binary
+# For environment variable management
+python-dotenv
+# ORM
+sqlalchemy

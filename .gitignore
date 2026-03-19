@@ -1,0 +1,21 @@
+# Sensitive Data
+.env
+
+# Python specific
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# IDE specific
+.vscode/
+.idea/
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Docker logs (if any are redirected to files)
+*.log
